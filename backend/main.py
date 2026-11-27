@@ -1,185 +1,77 @@
-from fastapi import FastAPI
+"""HTTP API for the research paper assistant."""
+
+import logging
+
+from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from langchain_community.document_loaders import PyMuPDFLoader
-from langchain_ollama import OllamaEmbeddings, ChatOllama
-from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_core.prompts import PromptTemplate
-from langchain_core.runnables import RunnableParallel, RunnablePassthrough, RunnableLambda
-from langchain_chroma import Chroma
-from langchain_core.output_parsers import StrOutputParser
-from langchain_core.documents import Document
-from dotenv import load_dotenv
-from pydantic import BaseModel
-import chromadb
-import fitz
-import requests
-import tempfile
-import os
+from pydantic import BaseModel, Field
 
-load_dotenv()
+import config
+import rag
 
-app = FastAPI()
+log = logging.getLogger("uvicorn.error")
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app = FastAPI(title="AI Research Paper Assistant")
 
-embeddings = OllamaEmbeddings(model="qwen3-embedding:0.6b")
-llm = ChatOllama(model="llama3.1:8b")
-# embeddings = GoogleGenerativeAIEmbeddings(model="gemini-embedding-001")
-# llm = ChatGoogleGenerativeAI(model="gemini-3-flash")
+if config.ALLOWED_ORIGINS:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=config.ALLOWED_ORIGINS,
+        allow_methods=["GET", "POST"],
+        allow_headers=["*"],
+    )
 
-client = chromadb.Client()
+DOCUMENT_ID = r"^[0-9a-f]{32}$"
+NOT_FOUND = "This document is no longer available. Please upload it again."
 
-class PdfRequest(BaseModel):
+
+class IngestRequest(BaseModel):
     pdf_url: str
 
-def reset_collection(collection_name="pdf_collection"):
+
+class ChatRequest(BaseModel):
+    document_id: str = Field(pattern=DOCUMENT_ID)
+    question: str = Field(min_length=1, max_length=4000)
+
+
+# The endpoints are plain functions on purpose: FastAPI runs them in a thread
+# pool, so slow model calls do not block other requests.
+
+
+@app.post("/ingest", status_code=202)
+def ingest_pdf(data: IngestRequest, background_tasks: BackgroundTasks):
     try:
-        client.delete_collection(name=collection_name)
-        print("Old collection deleted")
-    except:
-        print("Collection not found, creating new one")
+        rag.check_pdf_url(data.pdf_url)
+    except rag.IngestError as error:
+        raise HTTPException(400, str(error)) from error
 
-def format_docs(retriever_docs):
-    return "\n".join([doc.page_content for doc in retriever_docs])
+    document_id = rag.create_document()
+    background_tasks.add_task(rag.ingest, document_id, data.pdf_url)
+
+    return {"document_id": document_id, "status": "processing"}
 
 
-@app.post("/ingest")
-def ingest_pdf(data: PdfRequest):
+@app.get("/documents/{document_id}")
+def document_status(document_id: str):
+    try:
+        return rag.get_status(document_id)
+    except rag.DocumentNotFound as error:
+        raise HTTPException(404, NOT_FOUND) from error
 
-    pdf_url = data.pdf_url
-
-    head = requests.head(pdf_url)
-    file_size = int(head.headers.get("content-length", 0))
-
-    print("PDF SIZE:", file_size / (1024*1024), "MB")
-
-    temp_path = None
-
-    if file_size < 20 * 1024 * 1024:
-
-        print("Loading PDF into RAM")
-
-        response = requests.get(pdf_url)
-        pdf_bytes = response.content
-
-        doc = fitz.open(stream=pdf_bytes, filetype="pdf")
-
-    else:
-
-        print("Downloading PDF to Disk")
-
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
-
-            response = requests.get(pdf_url, stream=True)
-
-            for chunk in response.iter_content(1024 * 1024):
-                tmp.write(chunk)
-
-            temp_path = tmp.name
-
-        doc = fitz.open(temp_path)
-
-    pdf_metadata = doc.metadata
-    documents = []
-
-    for i, page in enumerate(doc):
-
-        text = page.get_text()
-
-        documents.append(
-            Document(
-                page_content=text,
-                metadata={
-                    "page": i+1,
-                    "total_pages": len(doc),
-                    "source": pdf_url,
-                    "author": pdf_metadata.get("author"),
-                    "title": pdf_metadata.get("title")
-                }
-            )
-        )
-
-    splitter = RecursiveCharacterTextSplitter(
-        chunk_size=800,
-        chunk_overlap=200
-    )
-
-    chunks = splitter.split_documents(documents)
-
-    reset_collection("pdf_collection")
-
-    vector_store = Chroma.from_documents(
-        documents=chunks,
-        collection_name="pdf_collection",
-        embedding=embeddings,
-        client=client
-    )
-
-    if temp_path:
-        os.remove(temp_path)
-
-    return {"message": "PDF Indexed Successfully"}
 
 @app.post("/chat")
-async def chat(question: dict):
-
-    vector_store = Chroma(
-        collection_name="pdf_collection",
-        embedding_function=embeddings,
-        client=client
-    )
-
-    retriever = vector_store.as_retriever(
-        search_type="similarity",
-        search_kwargs={"k":10}
-    )
-
-    prompt = PromptTemplate(
-        template="""
-            You are an AI Research Assistant.
-
-            Your task is to answer the user's question strictly using ONLY the information provided in the context below.
-
-            Guidelines:
-            - Do NOT use your own knowledge.
-            - Do NOT make assumptions.
-            - If the answer is not clearly present in the context, say:
-            "The answer is not available in the provided document."
-            - Do NOT fabricate or hallucinate any information.
-            - Be concise and accurate.
-            - Quote relevant facts from the context when possible.
-
-            Context:
-            {context}
-
-            Question:
-            {question}
-
-            Answer:
-        """,
-        input_variables=["context","question"]
-    )
-
-    parallel_chain = RunnableParallel({
-        "context": retriever | RunnableLambda(format_docs),
-        "question": RunnablePassthrough()
-    })
-
-    parser = StrOutputParser()
-
-    chain = parallel_chain | prompt | llm | parser
-
-    answer = chain.invoke(question["question"])
-
-    return {"answer": answer}
+def chat(data: ChatRequest):
+    try:
+        return {"answer": rag.answer_question(data.document_id, data.question)}
+    except rag.DocumentNotFound as error:
+        raise HTTPException(404, NOT_FOUND) from error
+    except Exception as error:
+        log.exception("Chat failed for document %s", data.document_id)
+        raise HTTPException(
+            502, "The AI model could not answer right now. Please try again."
+        ) from error
 
 
 @app.get("/")
 def read_root():
-    return {"Hello": "World"}
+    return {"status": "ok", "provider": config.LLM_PROVIDER}

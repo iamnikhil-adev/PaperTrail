@@ -6,36 +6,108 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { UploadCloud } from "lucide-react";
+import { ApiError, requestJson } from "@/lib/api";
+
+type DocumentStatus = {
+  status: "processing" | "ready" | "failed";
+  pages_done: number;
+  total_pages: number;
+  error?: string;
+};
+
+const POLL_MS = 1500;
+const MAX_POLL_FAILURES = 5;
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function uploadToStorage(uploadUrl: string, file: File) {
+  const res = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Type": "application/pdf" },
+    body: file,
+  });
+
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new Error(
+      `Upload failed: ${data?.message || `storage returned HTTP ${res.status}`}`,
+    );
+  }
+}
+
+async function waitUntilIndexed(
+  documentId: string,
+  onProgress: (message: string) => void,
+) {
+  let failures = 0;
+
+  while (true) {
+    await sleep(POLL_MS);
+    let document: DocumentStatus;
+
+    try {
+      document = await requestJson<DocumentStatus>(
+        `/api/documents/${documentId}`,
+      );
+      failures = 0;
+    } catch (error) {
+      const gone = error instanceof ApiError && error.status === 404;
+      if (gone || ++failures >= MAX_POLL_FAILURES) throw error;
+      continue;
+    }
+
+    if (document.status === "ready") return;
+    if (document.status === "failed") throw new Error(document.error);
+
+    if (document.total_pages) {
+      onProgress(
+        `Reading page ${document.pages_done} of ${document.total_pages}...`,
+      );
+    }
+  }
+}
 
 export default function UploadPage() {
-
   const [file, setFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState("");
+  const [error, setError] = useState("");
   const router = useRouter();
+  const busy = progress !== "";
 
   const handleUpload = async () => {
-    if (!file) return;
+    if (!file || busy) return;
 
-    setUploading(true);
+    setError("");
+    setProgress("Uploading...");
 
-    const formData = new FormData();
-    formData.append("file", file);
+    try {
+      const { path, uploadUrl } = await requestJson<{
+        path: string;
+        uploadUrl: string;
+      }>("/api/upload", { fileName: file.name });
 
-    await fetch("/api/upload", {
-      method: "POST",
-      body: formData,
-    });
+      await uploadToStorage(uploadUrl, file);
 
-    setUploading(false);
+      setProgress("Preparing your paper...");
+      const { document_id } = await requestJson<{ document_id: string }>(
+        "/api/ingest",
+        { path },
+      );
 
-    // After upload → Go to chat page
-    router.push("/assistant");
+      await waitUntilIndexed(document_id, setProgress);
+
+      // After upload → Go to chat page
+      router.push(`/assistant?doc=${document_id}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setProgress("");
+    }
   };
 
   return (
-    <div className="h-screen flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200">
+    <div className="h-screen flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 px-4">
 
-      <Card className="p-10 flex flex-col gap-4 items-center shadow-xl">
+      <Card className="p-10 flex flex-col gap-4 items-center shadow-xl max-w-md w-full">
 
         <UploadCloud size={40} />
 
@@ -45,12 +117,29 @@ export default function UploadPage() {
 
         <Input
           type="file"
-          onChange={(e) => setFile(e.target.files?.[0] || null)}
+          accept="application/pdf,.pdf"
+          disabled={busy}
+          onChange={(e) => {
+            setFile(e.target.files?.[0] || null);
+            setError("");
+          }}
         />
 
-        <Button onClick={handleUpload}>
-          {uploading ? "Uploading..." : "Upload Paper"}
+        <Button onClick={handleUpload} disabled={!file || busy}>
+          {busy ? "Working..." : "Upload Paper"}
         </Button>
+
+        {busy && (
+          <p role="status" className="text-sm text-gray-500">
+            {progress}
+          </p>
+        )}
+
+        {error && (
+          <p role="alert" className="text-sm text-red-600 text-center">
+            {error}
+          </p>
+        )}
 
       </Card>
     </div>

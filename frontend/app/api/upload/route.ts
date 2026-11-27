@@ -1,43 +1,37 @@
-import { createClient } from '@supabase/supabase-js'
+import { errorResponse, storageBucket } from "@/lib/server";
 
-// Create Supabase client
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY! 
-);
-
-// Upload file using standard upload
-export async function uploadFile(file: File) {
-
-  const filePath = `pdfs/${Date.now()}-${file.name}`;
-
-  const { data, error } = await supabase.storage.from("pdfs").upload(filePath, file);
-
-  if (error) throw error;
-
-  const { data: publicUrl } = supabase.storage.from("pdfs").getPublicUrl(filePath);
-
-  return publicUrl.publicUrl;
-}
-
-
+// Returns a one-time link so the browser can upload straight to Supabase.
+// The file never passes through this server, so its size limits do not apply.
 export async function POST(req: Request) {
+  const body = await req.json().catch(() => null);
+  const fileName = body?.fileName;
 
-  const formData = await req.formData();
-  const file = formData.get("file") as File;
+  if (typeof fileName !== "string" || !/\.pdf$/i.test(fileName)) {
+    return errorResponse("Please choose a PDF file.", 400);
+  }
 
-  const pdfUrl = await uploadFile(file);
+  const bucket = storageBucket();
+  if (!bucket) {
+    return errorResponse("File storage is not configured on the server.", 500);
+  }
 
-  // send url to fastapi
-  await fetch("https://ai-research-paper-assistant-rag.onrender.com/ingest", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      pdf_url: pdfUrl
-    })
-  });
+  // Storage keys cannot contain every character a file name can.
+  const safeName =
+    fileName
+      .slice(0, -4)
+      .replace(/[^A-Za-z0-9_-]+/g, "_")
+      .slice(0, 80) || "paper";
+  const path = `${crypto.randomUUID()}/${safeName}.pdf`;
 
-  return Response.json({ success: true });
+  const { data, error } = await bucket.createSignedUploadUrl(path);
+
+  if (error) {
+    console.error("Could not create an upload link", error);
+    return errorResponse(
+      "File storage refused the upload. Check the Supabase settings.",
+      502,
+    );
+  }
+
+  return Response.json({ path, uploadUrl: data.signedUrl });
 }

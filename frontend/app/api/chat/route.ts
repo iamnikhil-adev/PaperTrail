@@ -1,16 +1,17 @@
+import { errorResponse, forwardToBackend } from "@/lib/server";
+
 export async function POST(req: Request) {
+  const body = await req.json().catch(() => null);
+  const question = body?.question;
+  const documentId = body?.documentId;
 
-  const body = await req.json();
+  if (typeof question !== "string" || !question.trim()) {
+    return errorResponse("Please type a question.", 400);
+  }
 
-  const res = await fetch("https://ai-research-paper-assistant-rag.onrender.com/chat", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(body)
-  });
+  if (typeof documentId !== "string") {
+    return errorResponse("Upload a document first.", 400);
+  }
 
-  const data = await res.json();
-
-  return Response.json(data);
+  return forwardToBackend("/chat", { question, document_id: documentId });
 }

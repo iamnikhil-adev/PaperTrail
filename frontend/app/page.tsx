@@ -25,7 +25,7 @@ export default function LandingPage() {
         transition={{ delay: 0.3 }}
         className="text-gray-600 max-w-xl mb-8"
       >
-        Upload your research papers and ask questions grounded strictly in your document using Local AI.
+        Upload your research papers and ask questions grounded strictly in your document.
       </motion.p>
 
       <Button

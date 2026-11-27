@@ -1,0 +1,133 @@
+"use client";
+
+import { useState, useRef, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { motion } from "framer-motion";
+import { Send, Upload } from "lucide-react";
+import { requestJson } from "@/lib/api";
+
+type Message = { role: "user" | "assistant" | "error"; content: string };
+
+const BUBBLE_STYLES: Record<Message["role"], string> = {
+  user: "bg-blue-500 text-white",
+  assistant: "bg-white",
+  error: "bg-red-50 text-red-700",
+};
+
+export default function Chat({ documentId }: { documentId: string | null }) {
+  const router = useRouter();
+
+  const [question, setQuestion] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([]);
+
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  const handleAsk = async () => {
+    const asked = question.trim();
+    if (!asked || loading || !documentId) return;
+
+    setMessages((prev) => [...prev, { role: "user", content: asked }]);
+    setQuestion("");
+    setLoading(true);
+
+    let reply: Message;
+
+    try {
+      const data = await requestJson<{ answer: string }>("/api/chat", {
+        question: asked,
+        documentId,
+      });
+      reply = { role: "assistant", content: data.answer };
+    } catch (error) {
+      reply = {
+        role: "error",
+        content:
+          error instanceof Error ? error.message : "Something went wrong.",
+      };
+    }
+
+    setMessages((prev) => [...prev, reply]);
+    setLoading(false);
+  };
+
+  // 🔥 ENTER KEY SUPPORT
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      handleAsk();
+    }
+  };
+
+  return (
+    <div className="h-screen flex flex-col bg-linear-to-br from-slate-100 to-slate-200">
+      {/* Header */}
+      <div className="p-4 border-b bg-white shadow-sm flex justify-between items-center">
+        <h1 className="text-lg font-semibold">📄 AI Research Assistant</h1>
+
+        {/* Upload New Document */}
+        <Button variant="outline" onClick={() => router.push("/upload")}>
+          <Upload size={16} className="mr-2" />
+          New Document
+        </Button>
+      </div>
+
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        {messages.length === 0 && (
+          <p className="text-center text-gray-400">
+            {documentId
+              ? "Ask anything about your document..."
+              : "No document selected. Upload one with New Document."}
+          </p>
+        )}
+
+        {messages.map((msg, i) => (
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={`flex ${
+              msg.role === "user" ? "justify-end" : "justify-start"
+            }`}
+          >
+            <div
+              className={`max-w-lg px-4 py-2 rounded-2xl shadow whitespace-pre-wrap break-words ${BUBBLE_STYLES[msg.role]}`}
+            >
+              {msg.content}
+            </div>
+          </motion.div>
+        ))}
+
+        {loading && <p className="text-sm text-gray-400">Thinking...</p>}
+
+        <div ref={bottomRef} />
+      </div>
+
+      {/* Input */}
+      <div className="p-4 border-t bg-white flex gap-2">
+        <Input
+          placeholder="Ask a question..."
+          value={question}
+          disabled={!documentId}
+          onChange={(e) => setQuestion(e.target.value)}
+          onKeyDown={handleKeyDown} // 🔥 ENTER
+        />
+
+        <Button
+          onClick={handleAsk}
+          disabled={loading || !documentId}
+          aria-label="Send question"
+        >
+          <Send size={16} />
+        </Button>
+      </div>
+    </div>
+  );
+}
