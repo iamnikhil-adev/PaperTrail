@@ -16,6 +16,31 @@ const BUBBLE_STYLES: Record<Message["role"], string> = {
   error: "bg-red-950 text-red-300",
 };
 
+// Three bouncing dots shown while the assistant is preparing its answer.
+function ReplyingIndicator() {
+  return (
+    <motion.div
+      role="status"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="flex justify-start"
+    >
+      <div className="flex items-center gap-3 px-4 py-3 rounded-2xl shadow bg-slate-800">
+        <span className="flex gap-1" aria-hidden="true">
+          {[0, 150, 300].map((delay) => (
+            <span
+              key={delay}
+              className="size-2 rounded-full bg-blue-400 animate-bounce motion-reduce:animate-none"
+              style={{ animationDelay: `${delay}ms` }}
+            />
+          ))}
+        </span>
+        <span className="text-sm text-slate-400">Assistant is replying...</span>
+      </div>
+    </motion.div>
+  );
+}
+
 export default function Chat({ documentId }: { documentId: string | null }) {
   const router = useRouter();
 
@@ -27,7 +52,7 @@ export default function Chat({ documentId }: { documentId: string | null }) {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, loading]);
 
   const handleAsk = async () => {
     const asked = question.trim();
@@ -105,7 +130,7 @@ export default function Chat({ documentId }: { documentId: string | null }) {
           </motion.div>
         ))}
 
-        {loading && <p className="text-sm text-slate-400">Thinking...</p>}
+        {loading && <ReplyingIndicator />}
 
         <div ref={bottomRef} />
       </div>
