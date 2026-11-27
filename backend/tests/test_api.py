@@ -19,6 +19,7 @@ from langchain_core.runnables import RunnableLambda
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import config  # noqa: E402
+import limits  # noqa: E402
 import main  # noqa: E402
 import rag  # noqa: E402
 
@@ -71,6 +72,9 @@ def api(storage, tmp_path, monkeypatch):
     base, folder, url = storage
     monkeypatch.setattr(config, "SUPABASE_URL", base)
     monkeypatch.setattr(config, "CHROMA_DIR", str(tmp_path / "chroma"))
+    monkeypatch.setattr(
+        config, "DAILY_LIMITS", {"questions": 0, "uploads": 0, "pages": 0}
+    )
     embeddings = DeterministicFakeEmbedding(size=64)
     monkeypatch.setattr(rag, "get_embeddings", lambda: embeddings)
     # The fake model echoes its prompt, so tests can see what was retrieved.
@@ -224,6 +228,52 @@ def test_model_failure_is_reported(api, monkeypatch):
 
     assert response.status_code == 502
     assert "model offline" not in response.text
+
+
+def test_question_limit(api, monkeypatch):
+    client, folder, url = api
+    make_pdf(folder / "q.pdf", ["Limited."])
+    document_id = upload(client, url("q.pdf"))["document_id"]
+    monkeypatch.setitem(config.DAILY_LIMITS, "questions", 2)
+
+    # Unknown documents do not use up the allowance.
+    assert ask(client, "0" * 32).status_code == 404
+    codes = [ask(client, document_id).status_code for _ in range(3)]
+    assert codes == [200, 200, 429]
+    assert "Daily limit" in ask(client, document_id).json()["detail"]
+
+
+def test_upload_limit(api, monkeypatch):
+    client, folder, url = api
+    make_pdf(folder / "u.pdf", ["Limited."])
+    monkeypatch.setitem(config.DAILY_LIMITS, "uploads", 1)
+
+    assert upload(client, url("u.pdf"))["status"] == "ready"
+    response = client.post("/ingest", json={"pdf_url": url("u.pdf")})
+    assert response.status_code == 429
+
+
+def test_page_limit_stops_before_embedding(api, monkeypatch):
+    client, folder, url = api
+    make_pdf(folder / "p.pdf", ["one", "two", "three"])
+    monkeypatch.setitem(config.DAILY_LIMITS, "pages", 2)
+
+    status = upload(client, url("p.pdf"))
+
+    assert status["status"] == "failed"
+    assert "Daily limit" in status["error"]
+    assert rag.get_client().list_collections() == []
+
+
+def test_limits_reset_next_day(api, monkeypatch):
+    monkeypatch.setitem(config.DAILY_LIMITS, "questions", 1)
+    path = Path(config.CHROMA_DIR) / "usage.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('{"date": "2000-01-01", "questions": 1}')
+
+    limits.consume("questions")
+    with pytest.raises(limits.LimitReached):
+        limits.consume("questions")
 
 
 def test_invalid_requests(api):
