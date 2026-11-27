@@ -9,7 +9,7 @@ export default function LandingPage() {
   const router = useRouter();
 
   return (
-    <div className="h-screen flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 text-center px-6">
+    <div className="h-screen flex flex-col items-center justify-center bg-gradient-to-br from-slate-950 to-slate-900 text-center px-6">
 
       <motion.h1
         initial={{ opacity: 0, y: -20 }}
@@ -23,7 +23,7 @@ export default function LandingPage() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.3 }}
-        className="text-gray-600 max-w-xl mb-8"
+        className="text-slate-400 max-w-xl mb-8"
       >
         Upload your research papers and ask questions grounded strictly in your document.
       </motion.p>

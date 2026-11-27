@@ -11,9 +11,9 @@ import { requestJson } from "@/lib/api";
 type Message = { role: "user" | "assistant" | "error"; content: string };
 
 const BUBBLE_STYLES: Record<Message["role"], string> = {
-  user: "bg-blue-500 text-white",
-  assistant: "bg-white",
-  error: "bg-red-50 text-red-700",
+  user: "bg-blue-600 text-white",
+  assistant: "bg-slate-800 text-slate-100",
+  error: "bg-red-950 text-red-300",
 };
 
 export default function Chat({ documentId }: { documentId: string | null }) {
@@ -66,9 +66,9 @@ export default function Chat({ documentId }: { documentId: string | null }) {
   };
 
   return (
-    <div className="h-screen flex flex-col bg-linear-to-br from-slate-100 to-slate-200">
+    <div className="h-screen flex flex-col bg-linear-to-br from-slate-950 to-slate-900">
       {/* Header */}
-      <div className="p-4 border-b bg-white shadow-sm flex justify-between items-center">
+      <div className="p-4 border-b bg-slate-900 shadow-sm flex justify-between items-center">
         <h1 className="text-lg font-semibold">📄 AI Research Assistant</h1>
 
         {/* Upload New Document */}
@@ -81,7 +81,7 @@ export default function Chat({ documentId }: { documentId: string | null }) {
       {/* Messages */}
       <div className="flex-1 overflow-y-auto p-6 space-y-4">
         {messages.length === 0 && (
-          <p className="text-center text-gray-400">
+          <p className="text-center text-slate-400">
             {documentId
               ? "Ask anything about your document..."
               : "No document selected. Upload one with New Document."}
@@ -105,13 +105,13 @@ export default function Chat({ documentId }: { documentId: string | null }) {
           </motion.div>
         ))}
 
-        {loading && <p className="text-sm text-gray-400">Thinking...</p>}
+        {loading && <p className="text-sm text-slate-400">Thinking...</p>}
 
         <div ref={bottomRef} />
       </div>
 
       {/* Input */}
-      <div className="p-4 border-t bg-white flex gap-2">
+      <div className="p-4 border-t bg-slate-900 flex gap-2">
         <Input
           placeholder="Ask a question..."
           value={question}

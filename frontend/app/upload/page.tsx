@@ -105,13 +105,13 @@ export default function UploadPage() {
   };
 
   return (
-    <div className="h-screen flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 px-4">
+    <div className="h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 to-slate-900 px-4">
 
       <Card className="p-10 flex flex-col gap-4 items-center shadow-xl max-w-md w-full">
 
         <UploadCloud size={40} />
 
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-slate-400">
           Upload Research Paper to Start Chatting
         </p>
 
@@ -130,13 +130,13 @@ export default function UploadPage() {
         </Button>
 
         {busy && (
-          <p role="status" className="text-sm text-gray-500">
+          <p role="status" className="text-sm text-slate-400">
             {progress}
           </p>
         )}
 
         {error && (
-          <p role="alert" className="text-sm text-red-600 text-center">
+          <p role="alert" className="text-sm text-red-400 text-center">
             {error}
           </p>
         )}
