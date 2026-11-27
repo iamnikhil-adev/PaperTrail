@@ -26,7 +26,7 @@ Runs with cloud services by default (Supabase for file storage, Google Gemini fo
 
 | Provider | Chat model | Embedding model |
 |---|---|---|
-| `gemini` (default) | `gemini-3.8-flash` | `gemini-embedding-001` |
+| `gemini` (default) | `gemini-3.6-flash`, falling back to `gemini-3.5-flash-lite` | `gemini-embedding-001` |
 | `ollama` | `llama3.1:8b` | `qwen3-embedding:0.6b` |
 
 ---

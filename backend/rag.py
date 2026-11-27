@@ -79,7 +79,11 @@ def get_llm():
     if config.LLM_PROVIDER == "gemini":
         from langchain_google_genai import ChatGoogleGenerativeAI
 
-        return ChatGoogleGenerativeAI(model=config.LLM_MODEL)
+        model, backup = (
+            ChatGoogleGenerativeAI(model=name, timeout=20, max_retries=1)
+            for name in (config.LLM_MODEL, config.LLM_FALLBACK_MODEL)
+        )
+        return model.with_fallbacks([backup])
 
     from langchain_ollama import ChatOllama
 
