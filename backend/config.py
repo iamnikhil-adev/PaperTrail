@@ -38,6 +38,10 @@ DAILY_LIMITS = {
     "pages": int(os.getenv("MAX_PAGES_PER_DAY") or 2000),
 }
 
+# If set, requests must send it in the X-API-Key header. Set the same value in
+# the frontend, so nobody can call a deployed backend directly.
+BACKEND_API_KEY = os.getenv("BACKEND_API_KEY", "").strip()
+
 # The browser talks to the Next.js server, not to this API, so no origin
 # needs CORS access unless you list one here (comma separated).
 ALLOWED_ORIGINS = [

@@ -72,6 +72,7 @@ def api(storage, tmp_path, monkeypatch):
     base, folder, url = storage
     monkeypatch.setattr(config, "SUPABASE_URL", base)
     monkeypatch.setattr(config, "CHROMA_DIR", str(tmp_path / "chroma"))
+    monkeypatch.setattr(config, "BACKEND_API_KEY", "")
     monkeypatch.setattr(
         config, "DAILY_LIMITS", {"questions": 0, "uploads": 0, "pages": 0}
     )
@@ -274,6 +275,18 @@ def test_limits_reset_next_day(api, monkeypatch):
     limits.consume("questions")
     with pytest.raises(limits.LimitReached):
         limits.consume("questions")
+
+
+def test_api_key_is_required_when_set(api, monkeypatch):
+    client, _, _ = api
+    monkeypatch.setattr(config, "BACKEND_API_KEY", "test-key")
+    path = f"/documents/{'0' * 32}"
+
+    assert client.get(path).status_code == 401
+    assert client.get(path, headers={"X-API-Key": "wrong"}).status_code == 401
+    assert client.get(path, headers={"X-API-Key": "test-key"}).status_code == 404
+    assert ask(client, "0" * 32).status_code == 401
+    assert client.get("/").status_code == 200
 
 
 def test_invalid_requests(api):

@@ -1,8 +1,9 @@
 """HTTP API for the research paper assistant."""
 
 import logging
+import secrets
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -26,6 +27,18 @@ DOCUMENT_ID = r"^[0-9a-f]{32}$"
 NOT_FOUND = "This document is no longer available. Please upload it again."
 
 
+def require_api_key(x_api_key: str = Header("")):
+    expected = config.BACKEND_API_KEY
+
+    if expected and not secrets.compare_digest(
+        x_api_key.encode(), expected.encode()
+    ):
+        raise HTTPException(401, "The backend rejected the access key.")
+
+
+protected = [Depends(require_api_key)]
+
+
 class IngestRequest(BaseModel):
     pdf_url: str
 
@@ -39,7 +52,7 @@ class ChatRequest(BaseModel):
 # pool, so slow model calls do not block other requests.
 
 
-@app.post("/ingest", status_code=202)
+@app.post("/ingest", status_code=202, dependencies=protected)
 def ingest_pdf(data: IngestRequest, background_tasks: BackgroundTasks):
     try:
         rag.check_pdf_url(data.pdf_url)
@@ -55,7 +68,7 @@ def ingest_pdf(data: IngestRequest, background_tasks: BackgroundTasks):
     return {"document_id": document_id, "status": "processing"}
 
 
-@app.get("/documents/{document_id}")
+@app.get("/documents/{document_id}", dependencies=protected)
 def document_status(document_id: str):
     try:
         return rag.get_status(document_id)
@@ -63,7 +76,7 @@ def document_status(document_id: str):
         raise HTTPException(404, NOT_FOUND) from error
 
 
-@app.post("/chat")
+@app.post("/chat", dependencies=protected)
 def chat(data: ChatRequest):
     try:
         return {"answer": rag.answer_question(data.document_id, data.question)}
