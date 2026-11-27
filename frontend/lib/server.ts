@@ -31,7 +31,10 @@ export async function forwardToBackend(path: string, body?: unknown) {
   try {
     const res = await fetch(`${BACKEND_URL}${path}`, {
       method: body === undefined ? "GET" : "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-API-Key": process.env.BACKEND_API_KEY || "",
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
       // A sleeping free-tier server can take a minute to wake up.
