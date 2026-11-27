@@ -20,6 +20,7 @@ from langchain_core.prompts import PromptTemplate
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 import config
+import limits
 
 log = logging.getLogger("uvicorn.error")
 
@@ -239,6 +240,11 @@ def _index(document_id: str, path: str, source: str) -> int:
         total_pages = len(pdf)
         _set_job(document_id, total_pages=total_pages)
 
+        try:
+            limits.consume("pages", total_pages)
+        except limits.LimitReached as error:
+            raise IngestError(str(error)) from error
+
         splitter = RecursiveCharacterTextSplitter(
             chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP
         )
@@ -328,6 +334,8 @@ def _store(store: Chroma, chunks: list[Document], offset: int) -> int:
 def answer_question(document_id: str, question: str) -> str:
     if get_status(document_id)["status"] != "ready":
         raise DocumentNotFound(document_id)
+
+    limits.consume("questions")
 
     retriever = _vector_store(document_id).as_retriever(
         search_type="similarity", search_kwargs={"k": TOP_K}

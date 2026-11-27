@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 import config
+import limits
 import rag
 
 log = logging.getLogger("uvicorn.error")
@@ -42,8 +43,11 @@ class ChatRequest(BaseModel):
 def ingest_pdf(data: IngestRequest, background_tasks: BackgroundTasks):
     try:
         rag.check_pdf_url(data.pdf_url)
+        limits.consume("uploads")
     except rag.IngestError as error:
         raise HTTPException(400, str(error)) from error
+    except limits.LimitReached as error:
+        raise HTTPException(429, str(error)) from error
 
     document_id = rag.create_document()
     background_tasks.add_task(rag.ingest, document_id, data.pdf_url)
@@ -65,6 +69,8 @@ def chat(data: ChatRequest):
         return {"answer": rag.answer_question(data.document_id, data.question)}
     except rag.DocumentNotFound as error:
         raise HTTPException(404, NOT_FOUND) from error
+    except limits.LimitReached as error:
+        raise HTTPException(429, str(error)) from error
     except Exception as error:
         log.exception("Chat failed for document %s", data.document_id)
         raise HTTPException(
