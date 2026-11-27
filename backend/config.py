@@ -31,6 +31,13 @@ SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
 
 CHROMA_DIR = os.getenv("CHROMA_DIR", "chroma_data")
 
+# Most that can be used per day. 0 turns a limit off.
+DAILY_LIMITS = {
+    "questions": int(os.getenv("MAX_QUESTIONS_PER_DAY") or 100),
+    "uploads": int(os.getenv("MAX_UPLOADS_PER_DAY") or 20),
+    "pages": int(os.getenv("MAX_PAGES_PER_DAY") or 2000),
+}
+
 # The browser talks to the Next.js server, not to this API, so no origin
 # needs CORS access unless you list one here (comma separated).
 ALLOWED_ORIGINS = [
