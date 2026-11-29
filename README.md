@@ -1,4 +1,4 @@
-# 📄 AI Research Paper Assistant (RAG)
+# 📄 PaperTrail (RAG)
 
 A **Retrieval-Augmented Generation (RAG)** assistant: upload research papers (PDFs) and ask questions answered strictly from the document's content.
 
