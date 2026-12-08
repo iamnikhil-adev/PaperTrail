@@ -32,7 +32,7 @@ EMBED_BATCH_SIZE = 50
 RATE_LIMIT_WAITS = (5, 15, 30, 60, 60, 60)
 
 PROMPT = PromptTemplate.from_template(
-    """You are an AI Research Assistant.
+    """You are PaperTrail, an AI research assistant.
 
 Your task is to answer the user's question strictly using ONLY the information provided in the context below.
 

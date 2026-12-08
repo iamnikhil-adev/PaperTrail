@@ -93,8 +93,11 @@ export default function Chat({ documentId }: { documentId: string | null }) {
   return (
     <div className="h-screen flex flex-col bg-linear-to-br from-slate-950 to-slate-900">
       {/* Header */}
-      <div className="p-4 border-b bg-slate-900 shadow-sm flex justify-between items-center">
-        <h1 className="text-lg font-semibold">📄 AI Research Assistant</h1>
+      {/* Three columns keep the button centred. The right one stays empty. */}
+      <div className="p-4 border-b bg-slate-900 shadow-sm grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+        <h1 className="text-lg font-semibold truncate">
+          📄 <span className="hidden sm:inline">PaperTrail</span>
+        </h1>
 
         {/* Upload New Document */}
         <Button variant="outline" onClick={() => router.push("/upload")}>
@@ -108,7 +111,7 @@ export default function Chat({ documentId }: { documentId: string | null }) {
         {messages.length === 0 && (
           <p className="text-center text-slate-400">
             {documentId
-              ? "Ask anything about your document..."
+              ? "Let's research..."
               : "No document selected. Upload one with New Document."}
           </p>
         )}
@@ -138,7 +141,7 @@ export default function Chat({ documentId }: { documentId: string | null }) {
       {/* Input */}
       <div className="p-4 border-t bg-slate-900 flex gap-2">
         <Input
-          placeholder="Ask a question..."
+          placeholder="What's on your mind?"
           value={question}
           disabled={!documentId}
           onChange={(e) => setQuestion(e.target.value)}

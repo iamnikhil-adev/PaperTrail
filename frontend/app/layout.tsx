@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AI Research Paper Assistant",
+  title: "PaperTrail",
   description: "Ask questions grounded strictly in your research papers.",
 };
 
