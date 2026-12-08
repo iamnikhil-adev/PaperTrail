@@ -16,7 +16,7 @@ export default function LandingPage() {
         animate={{ opacity: 1, y: 0 }}
         className="text-4xl md:text-5xl font-bold mb-6"
       >
-        📄 AI Research Paper Assistant
+        📄 PaperTrail
       </motion.h1>
 
       <motion.p
