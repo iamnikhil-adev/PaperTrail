@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { motion, useMotionValue, useScroll, useSpring, useTransform, useMotionTemplate } from "framer-motion";
 import { ArrowRight, FileText, Lock, MessagesSquare, ScanSearch } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { Magnetic } from "@/components/magnetic";
@@ -36,22 +36,81 @@ function Seal() {
   );
 }
 
+const ANSWER =
+  "Recurrence forces sequential computation, which blocks parallelism within a training example. Self-attention connects every position in a constant number of steps.";
+
+// Loops: thinking dots, then the answer types itself out, then restarts.
 function ChatMock() {
+  const [typed, setTyped] = useState(0);
+  const [thinking, setThinking] = useState(true);
+
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const t = setTimeout(() => {
+        setTyped(ANSWER.length);
+        setThinking(false);
+      }, 0);
+      return () => clearTimeout(t);
+    }
+    let timer: ReturnType<typeof setTimeout>;
+    const run = () => {
+      setTyped(0);
+      setThinking(true);
+      timer = setTimeout(() => {
+        setThinking(false);
+        let i = 0;
+        const type = () => {
+          i += 2;
+          setTyped(i);
+          timer = setTimeout(i < ANSWER.length ? type : run, i < ANSWER.length ? 28 : 5000);
+        };
+        type();
+      }, 1400);
+    };
+    timer = setTimeout(run, 3800);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
-    <div className="w-[min(92vw,380px)] rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]">
+    <div className="min-h-[250px] w-[min(92vw,380px)] rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-soft)]">
       <div className="mb-4 flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
-        <span className="size-2 rounded-full bg-pop" /> attention-is-all-you-need.pdf
+        <span className="size-2 animate-pulse rounded-full bg-signal" /> attention-is-all-you-need.pdf
       </div>
       <div className="ml-12 rounded-2xl rounded-br-sm bg-foreground px-4 py-2.5 text-sm text-background">
         Why did they drop recurrence?
       </div>
-      <p className="mt-3 text-sm leading-relaxed">
-        Recurrence forces sequential computation, which blocks parallelism within a training example. Self-attention connects every position in a constant number of steps.
-      </p>
-      <span className="mt-3 inline-block rounded-full bg-pop px-2.5 py-1 font-mono text-[10px] text-pop-foreground">
+      {thinking ? (
+        <div className="mt-4 flex gap-1" aria-hidden="true">
+          {[0, 150, 300].map((d) => (
+            <span key={d} className="size-2 animate-bounce rounded-full bg-signal" style={{ animationDelay: `${d}ms` }} />
+          ))}
+        </div>
+      ) : (
+        <p className="mt-3 text-sm leading-relaxed" aria-label={ANSWER}>
+          {ANSWER.slice(0, typed)}
+          {typed < ANSWER.length && <span className="ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 animate-blink bg-signal" />}
+        </p>
+      )}
+      <span className={`mt-3 inline-block rounded-full bg-signal px-2.5 py-1 font-mono text-[10px] text-white transition-opacity duration-500 ${typed >= ANSWER.length ? "opacity-100" : "opacity-0"}`}>
         answered from your paper only
       </span>
     </div>
+  );
+}
+
+const TAGS = [
+  { t: "Method", c: "-left-10 top-6", r: "-6deg", d: "0s" },
+  { t: "Results", c: "-right-6 top-[-18px]", r: "5deg", d: "1.2s" },
+  { t: "Limitations", c: "-left-6 -bottom-6", r: "4deg", d: "2.4s" },
+];
+
+// A hand-drawn underline that draws itself under a word.
+function Underline() {
+  return (
+    <svg viewBox="0 0 300 18" preserveAspectRatio="none" className="absolute -bottom-1 left-0 h-[0.16em] w-full overflow-visible text-signal" aria-hidden="true">
+      <motion.path d="M2 12 C 60 2, 120 16, 180 7 S 270 5, 298 11" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round"
+        initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 3.1, duration: 0.9, ease: "easeInOut" }} />
+    </svg>
   );
 }
 
@@ -63,13 +122,25 @@ export default function LandingPage() {
   const textY = useTransform(scrollYProgress, [0, 1], [0, 80]);
   const fade = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
   const orbY = useTransform(scrollYProgress, [0, 1], [0, 200]);
+  const mx = useSpring(useMotionValue(720), { stiffness: 60, damping: 20 });
+  const my = useSpring(useMotionValue(300), { stiffness: 60, damping: 20 });
+  const glow = useMotionTemplate`radial-gradient(520px circle at ${mx}px ${my}px, color-mix(in oklab, var(--signal) 16%, transparent), transparent 70%)`;
 
   return (
     <div className="relative overflow-x-clip">
       <SiteHeader />
 
       {/* HERO */}
-      <section ref={hero} className="relative flex min-h-screen items-center px-6 pb-20 pt-32">
+      <section
+        ref={hero}
+        onPointerMove={(e) => {
+          const b = e.currentTarget.getBoundingClientRect();
+          mx.set(e.clientX - b.left);
+          my.set(e.clientY - b.top);
+        }}
+        className="relative flex min-h-screen items-center px-6 pb-20 pt-32"
+      >
+        <motion.div aria-hidden="true" style={{ background: glow }} className="pointer-events-none absolute inset-0" />
         <motion.div style={{ y: orbY }} aria-hidden="true"
           className="pointer-events-none absolute -right-40 -top-40 size-[640px] animate-drift rounded-full bg-signal opacity-20 blur-[120px] dark:opacity-30" />
         <div className="mx-auto grid w-full max-w-6xl items-center gap-16 lg:grid-cols-[1.25fr_1fr]">
@@ -80,7 +151,7 @@ export default function LandingPage() {
             </motion.p>
             <h1 className="mt-5 text-balance text-[clamp(3rem,8.5vw,7rem)] font-normal leading-[0.95]">
               {HEADLINE.map((h, i) => (
-                <span key={i} className="mr-[0.22em] inline-block overflow-hidden pb-[0.12em] align-bottom">
+                <span key={i} className={`relative mr-[0.22em] inline-block pb-[0.12em] align-bottom ${h.em ? "" : "overflow-hidden"}`}>
                   <motion.span
                     className={`inline-block ${h.em ? "pr-[0.1em] italic text-signal" : ""}`}
                     initial={{ y: "110%" }}
@@ -89,6 +160,7 @@ export default function LandingPage() {
                   >
                     {h.w}
                   </motion.span>
+                  {h.em && <Underline />}
                 </span>
               ))}
             </h1>
@@ -112,8 +184,20 @@ export default function LandingPage() {
               <ChatMock />
             </motion.div>
             <div className="absolute -bottom-14 -right-8 hidden sm:block"><Seal /></div>
+            {TAGS.map((g) => (
+              <motion.span key={g.t} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 3.6, type: "spring" }}
+                className={`absolute hidden sm:block ${g.c}`}>
+                <span className="block animate-float rounded-full border border-border bg-card px-3 py-1.5 font-mono text-[11px] shadow-[var(--shadow-soft)]"
+                  style={{ ["--r" as string]: g.r, rotate: g.r, animationDelay: g.d }}>{g.t}</span>
+              </motion.span>
+            ))}
           </motion.div>
         </div>
+        <motion.a href="#how" aria-label="Scroll to how it works" style={{ opacity: fade }} initial={{ y: 10 }} animate={{ y: 0 }}
+          className="absolute bottom-8 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground md:flex">
+          scroll
+          <span className="relative h-10 w-px overflow-hidden bg-border"><span className="absolute inset-x-0 top-0 h-4 animate-scan bg-signal" style={{ top: 0 }} /></span>
+        </motion.a>
       </section>
 
       {/* MARQUEE */}
@@ -178,7 +262,7 @@ export default function LandingPage() {
         <Reveal>
           <div className="relative mx-auto max-w-6xl overflow-hidden surface-ink rounded-[2.5rem] px-8 py-24 text-center">
             <div aria-hidden="true" className="absolute left-1/2 top-0 size-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-signal opacity-60 blur-[110px]" />
-            <h2 className="relative text-balance text-5xl leading-[1.02] sm:text-7xl">Your next paper, <em className="text-pop">understood.</em></h2>
+            <h2 className="relative text-balance text-5xl leading-[1.02] sm:text-7xl">Your next paper, <em className="text-signal">understood.</em></h2>
             <div className="relative mt-10">
               <Magnetic>
                 <Link href="/upload" className="inline-flex h-12 items-center gap-2 rounded-full bg-[#f1e9dc] px-8 text-base font-medium text-[#1c1814] transition hover:bg-signal hover:text-white">
