@@ -22,12 +22,14 @@ export function ThemeToggle() {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!document.startViewTransition || reduce) return apply();
 
-    const { clientX: x, clientY: y } = e;
+    const b = e.currentTarget.getBoundingClientRect();
+    const x = b.left + b.width / 2;
+    const y = b.top + b.height / 2;
     const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
     document.startViewTransition(apply).ready.then(() =>
       document.documentElement.animate(
         { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
-        { duration: 650, easing: "cubic-bezier(.22,1,.36,1)", pseudoElement: "::view-transition-new(root)" },
+        { duration: 750, easing: "cubic-bezier(.45,.05,.25,1)", pseudoElement: "::view-transition-new(root)" },
       ),
     );
   };
