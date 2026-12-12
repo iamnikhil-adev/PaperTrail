@@ -2,7 +2,8 @@
 //
 // Set APP_PASSWORD to turn it on. The browser asks for it once per session; the
 // user name can be anything. A deployed (production) app refuses all requests
-// until a password is set, so it is never left open by accident.
+// until a password is set, so it is never left open by accident. To
+// deliberately run an open app, set APP_OPEN=true (the daily limits still apply).
 import { NextResponse, type NextRequest } from "next/server";
 
 function sameText(a: string, b: string) {
@@ -30,6 +31,8 @@ function suppliedPassword(request: NextRequest) {
 }
 
 export function proxy(request: NextRequest) {
+  if (process.env.APP_OPEN === "true") return NextResponse.next();
+
   const password = process.env.APP_PASSWORD;
 
   if (!password) {
