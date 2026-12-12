@@ -17,6 +17,14 @@
   --animate-spin-slow: spin 28s linear infinite;
   --animate-drift: drift 18s ease-in-out infinite alternate;
   @keyframes marquee { to { transform: translateX(-50%); } }
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-scan: scan 2.2s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.8s linear infinite;
+  --animate-blink: blink 1s steps(2) infinite;
+  @keyframes float { 50% { transform: translateY(-12px) rotate(var(--r, 0deg)); } }
+  @keyframes scan { 0%, 100% { top: 4%; } 50% { top: 92%; } }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  @keyframes blink { 50% { opacity: 0; } }
   @keyframes drift { to { transform: translate3d(8%, 6%, 0) scale(1.15); } }
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -75,13 +83,13 @@
   --destructive: #c4301a;
   --border: rgb(28 24 20 / 0.12);
   --input: rgb(28 24 20 / 0.16);
-  --ring: #e8431c;
-  --signal: #e8431c;
-  --pop: #1f5c4a;
-  --pop-foreground: #f4efe6;
+  --ring: #ee4a1a;
+  --signal: #ee4a1a;
+  --pop: #ee4a1a;
+  --pop-foreground: #ffffff;
   --glow: 0.0;
   --shadow-soft: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 24px 48px -28px rgb(60 40 20 / 0.35);
-  --chart-1: #e8431c; --chart-2: #1f5c4a; --chart-3: #6f665a; --chart-4: #c8a24a; --chart-5: #1c1814;
+  --chart-1: #ee4a1a; --chart-2: #1f5c4a; --chart-3: #6f665a; --chart-4: #c8a24a; --chart-5: #1c1814;
 }
 
 .dark {
@@ -103,13 +111,13 @@
   --destructive: #ff7a63;
   --border: rgb(241 233 220 / 0.1);
   --input: rgb(241 233 220 / 0.14);
-  --ring: #c8f169;
-  --signal: #ff6a3d;
-  --pop: #c8f169;
-  --pop-foreground: #14110e;
+  --ring: #ee4a1a;
+  --signal: #ee4a1a;
+  --pop: #ee4a1a;
+  --pop-foreground: #ffffff;
   --glow: 0.28;
   --shadow-soft: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 30px 60px -30px rgb(0 0 0 / 0.8);
-  --chart-1: #ff6a3d; --chart-2: #c8f169; --chart-3: #a0937f; --chart-4: #e3c46b; --chart-5: #f1e9dc;
+  --chart-1: #ee4a1a; --chart-2: #e3c46b; --chart-3: #a0937f; --chart-4: #e3c46b; --chart-5: #f1e9dc;
 }
 
 @layer base {
@@ -138,8 +146,8 @@ html[data-splash="seen"] .splash { display: none; }
 /* Theme switch: circular reveal via the View Transitions API. */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
-/* An always-dark panel, in both themes, with the lime accent. */
-.surface-ink { background: #1f1a15; color: #f1e9dc; --pop: #c8f169; border-color: rgb(241 233 220 / 0.1); }
+/* An always-dark panel, in both themes. */
+.surface-ink { background: #1f1a15; color: #f1e9dc; --pop: #ee4a1a; border-color: rgb(241 233 220 / 0.1); }
 
 .text-balance { text-wrap: balance; }
 .scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, FileText, Loader2, UploadCloud, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ProcessingAnimation } from "@/components/processing-animation";
 import { SiteHeader } from "@/components/site-header";
 import { cn } from "@/lib/utils";
 import { ApiError, requestJson } from "@/lib/api";
@@ -136,6 +137,12 @@ export default function UploadPage() {
         <h1 className="mt-3 text-5xl leading-[1.02] sm:text-6xl">Bring us a <em className="text-signal">paper.</em></h1>
         <p className="mt-4 text-muted-foreground">Upload a PDF to start asking it questions.</p>
 
+        {busy ? (
+          <div className="mt-8 rounded-[2rem] border border-border bg-card/70 py-8 shadow-[var(--shadow-soft)] backdrop-blur">
+            <ProcessingAnimation stage={stage} pct={pct} />
+            <p className="mt-6 text-center font-display text-2xl">{["Uploading", "Preparing", "Reading"][stage]}<span className="animate-blink">…</span></p>
+          </div>
+        ) : (
         <label
           onDragOver={(e) => { e.preventDefault(); if (!busy) setDrag(true); }}
           onDragLeave={() => setDrag(false)}
@@ -177,6 +184,7 @@ export default function UploadPage() {
             )}
           </AnimatePresence>
         </label>
+        )}
 
         <Button size="lg" className="mt-6 w-full" onClick={handleUpload} disabled={!file || busy}>
           {busy ? <><Loader2 className="animate-spin" /> Working…</> : "Upload paper"}
@@ -189,7 +197,7 @@ export default function UploadPage() {
                 {STAGES.map((s, i) => (
                   <li key={s} className="flex flex-1 items-center gap-3">
                     <span className={cn("grid size-7 shrink-0 place-items-center rounded-full border font-mono text-xs transition-colors",
-                      i < stage ? "border-pop bg-pop text-pop-foreground" : i === stage ? "border-signal text-signal" : "border-border text-muted-foreground")}>
+                      i < stage ? "border-signal bg-signal text-white" : i === stage ? "border-signal text-signal" : "border-border text-muted-foreground")}>
                       {i < stage ? <Check size={14} /> : i + 1}
                     </span>
                     <span className={cn("text-sm", i === stage ? "text-foreground" : "text-muted-foreground")}>{s}</span>
