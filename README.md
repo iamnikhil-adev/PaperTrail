@@ -1,6 +1,6 @@
-# 📄 PaperTrail (RAG)
+# 📄 PaperTrail
 
-A **Retrieval-Augmented Generation (RAG)** assistant: upload research papers (PDFs) and ask questions answered strictly from the document's content.
+A **Retrieval-Augmented Generation (RAG)** research assistant: upload research papers (PDFs) and ask questions answered strictly from the document's content.
 
 Runs with cloud services by default (Supabase for file storage, Google Gemini for the models). The models can also run locally with Ollama.
 
@@ -13,7 +13,8 @@ Runs with cloud services by default (Supabase for file storage, Google Gemini fo
 - Semantic search using ChromaDB
 - Each paper gets its own index, kept on disk
 - Large PDFs are uploaded straight to storage and processed in small batches
-- ChatGPT-like UI (Next.js + shadcn/ui)
+- Dark, ChatGPT-like UI (Next.js + shadcn/ui)
+- Password lock and daily usage limits
 
 ---
 
@@ -106,6 +107,21 @@ ollama pull qwen3-embedding:0.6b
 
 ---
 
+## 🔒 Access and usage limits
+
+| Setting | Where | What it does |
+|---|---|---|
+| `APP_PASSWORD` | frontend | Password for the whole app. Any user name works. A production build refuses all requests until it is set. |
+| `APP_OPEN` | frontend | Set to `true` to run the app without the password. Optional and off by default; the daily limits still apply. |
+| `BACKEND_API_KEY` | both | The backend only answers requests carrying this key. Use a long random value. |
+| `MAX_QUESTIONS_PER_DAY` | backend | Default 100 |
+| `MAX_UPLOADS_PER_DAY` | backend | Default 20 |
+| `MAX_PAGES_PER_DAY` | backend | Default 2000 |
+
+The daily limits reduce usage but cannot guarantee a bill of zero. To never be charged, keep the Gemini key on the free tier (no billing account linked in Google AI Studio) and keep Supabase and your hosting on their free plans. Limits are counted in a file next to the index, so they start over if the server's disk is wiped.
+
+---
+
 ## ☁️ Deployment
 
 **Backend (Render web service)**
@@ -115,11 +131,11 @@ ollama pull qwen3-embedding:0.6b
 | Root directory | `backend` |
 | Build command | `pip install -r requirements.txt` |
 | Start command | `uvicorn main:app --host 0.0.0.0 --port $PORT` |
-| Environment | `LLM_PROVIDER=gemini`, `GOOGLE_API_KEY`, `SUPABASE_URL` |
+| Environment | `LLM_PROVIDER=gemini`, `GOOGLE_API_KEY`, `SUPABASE_URL`, `BACKEND_API_KEY` |
 
 **Frontend (for example Vercel)**
 
-Set the root directory to `frontend` and add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `BACKEND_URL` (the Render address).
+Set the root directory to `frontend` and add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `BACKEND_URL` (the Render address), `BACKEND_API_KEY` and `APP_PASSWORD`.
 
 ---
 
@@ -146,7 +162,7 @@ The backend tests use fake models and a local stand-in for storage, so they need
 - The app sets no PDF size limit, but your services do. Supabase limits the size of each file by plan (50 MB on the free plan), and free model tiers limit how fast a large paper can be indexed.
 - On hosts without a persistent disk (such as Render's free plan), indexes are lost when the server restarts, and papers must be uploaded again.
 - Scanned (image-only) PDFs are not supported.
-- There is no sign-in. Anyone who can reach a deployed app can use it and your model quota.
+- There are no user accounts: everyone with the app password shares the same limits.
 - Run a single backend process: indexing progress is held in memory.
 
 ---
@@ -157,6 +173,7 @@ The backend tests use fake models and a local stand-in for storage, so they need
 backend/
  ├─ main.py      API routes
  ├─ rag.py       PDF indexing and answering
+ ├─ limits.py    daily usage limits
  ├─ config.py    settings
  └─ tests/
 frontend/

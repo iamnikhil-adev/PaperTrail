@@ -1,4 +1,4 @@
-"""HTTP API for the research paper assistant."""
+"""HTTP API for PaperTrail."""
 
 import logging
 import secrets
@@ -13,7 +13,7 @@ import rag
 
 log = logging.getLogger("uvicorn.error")
 
-app = FastAPI(title="AI Research Paper Assistant")
+app = FastAPI(title="PaperTrail")
 
 if config.ALLOWED_ORIGINS:
     app.add_middleware(
