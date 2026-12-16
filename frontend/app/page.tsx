@@ -279,7 +279,7 @@ export default function LandingPage() {
         <Wordmark /><span className="font-mono text-xs">Answers only from your paper.</span>
       </footer>
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-4 gap-y-1 px-6 pb-8 font-mono text-xs text-muted-foreground">
-        <a href="https://github.com/iamnikhil-adev" target="_blank" rel="noopener noreferrer" className="transition hover:text-foreground">Built by Nikhil</a>
+        <a href="https://github.com/iamnikhil-adev" target="_blank" rel="noopener noreferrer" className="transition hover:text-foreground">Built by Nikhil Chandwani</a>
         <span aria-hidden="true">·</span>
         <a href="https://www.linkedin.com/in/nikhil-chandwani/" target="_blank" rel="noopener noreferrer" className="transition hover:text-foreground">LinkedIn</a>
         <span aria-hidden="true">·</span>
