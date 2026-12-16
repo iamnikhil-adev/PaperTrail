@@ -28,7 +28,8 @@ function Seal() {
       <svg viewBox="0 0 120 120" className="absolute inset-0 animate-spin-slow text-foreground">
         <defs><path id="c" d="M60 60 m-48 0 a48 48 0 1 1 96 0 a48 48 0 1 1 -96 0" /></defs>
         <text className="fill-current font-mono text-[10.5px] uppercase tracking-[0.28em]">
-          <textPath href="#c">grounded · cited · private · grounded · cited · private ·</textPath>
+          {/* textLength = circle circumference, so the words never overlap whatever font loads */}
+          <textPath href="#c" textLength="301">{"grounded · cited · private · "}</textPath>
         </text>
       </svg>
       <span className="grid size-14 place-items-center rounded-full bg-signal text-white"><FileText size={20} /></span>
