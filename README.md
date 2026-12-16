@@ -321,3 +321,8 @@ Released under the [MIT License](LICENSE). Copyright © 2026 Nikhil.
 ## 🧑‍💻 Author
 
 Built by **Nikhil Chandwani**
+
+---
+
+<!-- TODO: replace YOUR-LINKEDIN-HANDLE with the real LinkedIn profile URL -->
+Built by [Nikhil](https://github.com/iamnikhil-adev) · [LinkedIn](https://www.linkedin.com/in/YOUR-LINKEDIN-HANDLE) · [chandwani.n.m@gmail.com](mailto:chandwani.n.m@gmail.com)
