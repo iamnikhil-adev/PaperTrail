@@ -113,6 +113,7 @@ ollama pull qwen3-embedding:0.6b
 |---|---|---|
 | `APP_PASSWORD` | frontend | Password for the whole app. Any user name works. A production build refuses all requests until it is set. |
 | `APP_OPEN` | frontend | Set to `true` to run the app without the password. Optional and off by default; the daily limits still apply. |
+| `OWNER_ACCESS_TOKEN` | frontend | Optional long random value. Opening the site once with `?owner=<value>` lets that browser skip the password. |
 | `BACKEND_API_KEY` | both | The backend only answers requests carrying this key. Use a long random value. |
 | `MAX_QUESTIONS_PER_DAY` | backend | Default 100 |
 | `MAX_UPLOADS_PER_DAY` | backend | Default 20 |

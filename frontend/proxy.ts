@@ -33,6 +33,27 @@ function suppliedPassword(request: NextRequest) {
 export function proxy(request: NextRequest) {
   if (process.env.APP_OPEN === "true") return NextResponse.next();
 
+  // Owner link: opening ?owner=<OWNER_ACCESS_TOKEN> once lets this browser skip the password.
+  const owner = process.env.OWNER_ACCESS_TOKEN;
+  if (owner) {
+    const link = request.nextUrl.searchParams.get("owner");
+    if (link !== null && sameText(link, owner)) {
+      const url = request.nextUrl.clone();
+      url.searchParams.delete("owner");
+      const response = NextResponse.redirect(url);
+      response.cookies.set("owner", owner, {
+        httpOnly: true,
+        secure: url.protocol === "https:",
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24 * 365,
+      });
+      return response;
+    }
+    if (sameText(request.cookies.get("owner")?.value ?? "", owner)) {
+      return NextResponse.next();
+    }
+  }
+
   const password = process.env.APP_PASSWORD;
 
   if (!password) {
