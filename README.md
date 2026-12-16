@@ -321,3 +321,7 @@ Released under the [MIT License](LICENSE). Copyright © 2026 Nikhil.
 ## 🧑‍💻 Author
 
 Built by **Nikhil Chandwani**
+
+---
+
+Built by [Nikhil](https://github.com/iamnikhil-adev) · [LinkedIn](https://www.linkedin.com/in/nikhil-chandwani/) · [Instagram](https://www.instagram.com/i.am.nikhil._/) · [chandwani.n.m@gmail.com](mailto:chandwani.n.m@gmail.com)
