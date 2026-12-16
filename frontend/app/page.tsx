@@ -278,6 +278,15 @@ export default function LandingPage() {
       <footer className="mx-auto flex max-w-6xl items-center justify-between px-6 pb-10 text-sm text-muted-foreground">
         <Wordmark /><span className="font-mono text-xs">Answers only from your paper.</span>
       </footer>
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-4 gap-y-1 px-6 pb-8 font-mono text-xs text-muted-foreground">
+        <a href="https://github.com/iamnikhil-adev" target="_blank" rel="noopener noreferrer" className="transition hover:text-foreground">Built by Nikhil</a>
+        <span aria-hidden="true">·</span>
+        <a href="https://www.linkedin.com/in/nikhil-chandwani/" target="_blank" rel="noopener noreferrer" className="transition hover:text-foreground">LinkedIn</a>
+        <span aria-hidden="true">·</span>
+        <a href="https://www.instagram.com/i.am.nikhil._/" target="_blank" rel="noopener noreferrer" className="transition hover:text-foreground">Instagram</a>
+        <span aria-hidden="true">·</span>
+        <a href="mailto:chandwani.n.m@gmail.com" className="transition hover:text-foreground">chandwani.n.m@gmail.com</a>
+      </div>
     </div>
   );
 }
